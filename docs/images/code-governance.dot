@@ -1,0 +1,23 @@
+digraph G {
+ graph [rankdir=TB,bgcolor="#F4F6FA",pad=.3,nodesep=.37,ranksep=.55,fontname="Arial",fontsize=24,labelloc=t,label="INCIFLOW  /  CODE ASSURANCE\nGenerate or upload → validate → govern"];
+ node [shape=box,style="rounded,filled",fontname="Arial",fontsize=15,color="#B5C4CF",fontcolor="#21354B",margin=".2,.14"];
+ edge [fontname="Arial",fontsize=11,color="#637B8C",penwidth=1.5,arrowsize=.8];
+ issue [fillcolor="#DDE8F2",label="Optional GitHub issue context\nReviewer-defined task"];
+ draft [fillcolor="#DED9EC",label="Groq code proposal OR pasted function\nUntrusted artifact, no execution"];
+ case [fillcolor="#FFEDD4",label="Independent reviewer test cases\nInputs + expected outcomes"];
+ policy [fillcolor="#D4E6E0",label="AST policy gate\nOne pure function · bounded nodes\nNo imports, loops, I/O, attributes or eval"];
+ interpreter [fillcolor="#D4E6E0",label="Bounded evaluator\nScalar-only interpreter\nCompare expected vs actual"];
+ fail [fillcolor="#F3D9E1",label="Blocked / failed\nCannot approve"];
+ gate [shape=diamond,fillcolor="#F5E5CA",label="All cases pass?"];
+ review [fillcolor="#D7E3EC",label="Human review\nHash-bound source + tests + report"];
+ audit [shape=cylinder,fillcolor="#D7E0E6",label="PostgreSQL\nValidation run · hash · reviewer decision\nExisting audit trail"];
+ ci [fillcolor="#DAD7E8",label="GitHub Actions (separate repo CI)\nSyntax checks + existing & new unit tests\nRead-only permissions · JUnit evidence"];
+ issue -> draft;
+ {rank=same;draft;case}
+ draft -> policy; case -> interpreter;
+ policy -> interpreter [label="allowed"]; policy -> fail [label="deny"];
+ interpreter -> gate; gate -> review [label="pass"]; gate -> fail [label="fail"];
+ fail -> audit [style=dashed]; review -> audit [style=dashed]; ci_art [fillcolor="#FFFFFF",label="GitHub Actions artifacts
+Unit-test XML report"]; ci -> ci_art [label="separate CI evidence"];
+ {rank=same;review;fail;ci}
+}

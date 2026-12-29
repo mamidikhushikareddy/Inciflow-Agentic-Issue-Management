@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Inciflow | Code governance</title><link rel="stylesheet" href="/assets/style.css">
+<script defer src="/assets/code-validation.js"></script></head>
+<body>
+<header class="mast"><div class="brand"><span class="mark">i</span><div><strong>Inciflow</strong><small>Code assurance</small></div></div><div class="session">Python · review only</div></header>
+<main>
+<section class="panel gate" id="cvGate"><h1>Code assurance workspace</h1><p>Authenticate with the same local reviewer token.</p><form id="cvLogin"><label for="cvToken">Reviewer token</label><input type="password" id="cvToken" required autocomplete="current-password"><button class="primary">Open workspace</button></form><p id="cvLoginError" role="alert"></p><a href="/dashboard">Back to issue operations</a></section>
+<div id="cvApp" hidden>
+<div class="hero"><div><h1>Code validation &amp; governance</h1><p>Validate a bounded function against independent test cases before human approval.</p></div><div class="actions"><a class="workspace-link" href="/dashboard">Issue operations</a><button id="cvRefresh">Refresh</button><button id="cvLogout">Sign out</button></div></div>
+<div id="cvNotice" role="status" class="notice" hidden></div>
+<section id="cvMetrics" class="metrics"></section>
+<div class="work-grid">
+<section class="panel">
+<h2>Code proposal</h2><p class="muted small">Paste an AI-generated pure function, or request a Groq proposal. Submitted code is interpreted under a restricted AST policy, not executed as Python.</p>
+<div class="actions"><button id="cvExample">Load sample</button><button id="cvGenerate">Generate with Groq</button></div>
+<form id="cvForm" class="cv-form">
+<label for="cvTitle">Validation title</label><input id="cvTitle" maxlength="200" required placeholder="e.g. Discount calculation">
+<label for="cvIssue">Linked issue UUID (optional)</label><input id="cvIssue" placeholder="Automatically filled from an issue">
+<label for="cvTask">Task for Groq (optional)</label><textarea id="cvTask" maxlength="2000" placeholder="Describe the expected function. Do not include secrets."></textarea>
+<label for="cvFunction">Function name</label><input id="cvFunction" maxlength="100" required placeholder="discounted_total">
+<label for="cvSource">Python source</label><textarea id="cvSource" class="cv-code" rows="10" maxlength="12000" spellcheck="false" required></textarea>
+<label for="cvCases">Independent test cases — JSON</label><textarea id="cvCases" class="cv-code" rows="7" spellcheck="false" required></textarea><p class="muted small">Array of cases: {"args":[100,20],"expected":80}. Use scalar values only, 1–20 cases.</p>
+<button class="primary" type="submit">Validate &amp; run tests</button>
+</form></section>
+<aside class="panel detail" id="cvDetail"><h2>Validation evidence</h2><p class="muted">Submit code or select a previous run to see policy checks, test results and governance status.</p></aside>
+</div>
+<section class="panel"><h2>Validation history</h2><p class="muted">Persisted artifacts · select a run for its exact source, tests and decision</p><div class="table-scroll"><table><thead><tr><th>Artifact</th><th>Policy / tests</th><th>Review</th><th>Created</th></tr></thead><tbody id="cvRuns"></tbody></table></div></section>
+</div>
+</main><footer>Inciflow · No automated commits or arbitrary code execution</footer>
+</body></html>

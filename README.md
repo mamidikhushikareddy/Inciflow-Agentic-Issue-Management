@@ -1,379 +1,138 @@
+# Inciflow — Agentic Issue Management
 
-<div align="center">
+**Turn issue reports into evidence-backed, human-reviewed engineering actions.**
 
-# ⚡ Inciflow
+Inciflow combines a FastAPI service, PostgreSQL persistence and n8n orchestration to reduce repetitive GitHub triage. Its central control is simple: automated analysis proposes a bounded comment; an authenticated reviewer approves the exact plan version; a separate, explicit execution request decides whether to simulate or post it.
 
-### *From Issue Chaos to Actionable Resolution.*
+![Inciflow architecture](docs/images/inciflow-architecture.png)
 
-**Inciflow** is an AI-powered, agentic issue-management workflow that transforms GitHub issues into structured, actionable engineering tasks. It combines automated triage, AI-driven classification, evidence-based resolution planning, and **Human-in-the-Loop (HITL)** validation to reduce repetitive manual work while keeping engineers in control.
+## Implemented capabilities
 
-<p>
-  <img src="https://img.shields.io/badge/Project-Agentic%20AI-7C3AED?style=for-the-badge" />
-  <img src="https://img.shields.io/badge/Automation-n8n-EA4B71?style=for-the-badge" />
-  <img src="https://img.shields.io/badge/Integration-GitHub-181717?style=for-the-badge&logo=github&logoColor=white" />
-  <img src="https://img.shields.io/badge/AI-LLM%20Powered-2563EB?style=for-the-badge" />
-  <img src="https://img.shields.io/badge/Human%20Review-HITL-228B22?style=for-the-badge" />
-</p>
-
-<p>
-  <img src="https://img.shields.io/badge/Workflow-AI%20Orchestrated-0F766E?style=flat-square" />
-  <img src="https://img.shields.io/badge/Tracking-Google%20Sheets-34A853?style=flat-square&logo=googlesheets&logoColor=white" />
-  <img src="https://img.shields.io/badge/Language-Python-3776AB?style=flat-square&logo=python&logoColor=white" />
-</p>
-
-### 🧠 Understand the issue. Find the evidence. Plan the resolution.
-
-**AI recommends → Human validates → Authorized workflow acts.**
-
-</div>
-
----
-
-# 🚨 The Problem
-
-Software teams receive a continuous stream of GitHub issues, including bugs, feature requests, performance problems, configuration errors, and incomplete reports.
-
-Before an issue becomes actionable, someone often needs to:
-
-- Read and interpret the issue.
-- Determine its category, severity, and priority.
-- Search for related issues and existing context.
-- Identify possible causes and investigation steps.
-- Document recommendations.
-- Update issue labels, status, or assignments.
-
-This repetitive process creates triage overhead, delays engineering work, and can lead to inconsistent prioritization.
-
-## 💡 The Solution
-
-**Inciflow introduces an AI-assisted triage and resolution-planning layer between GitHub and engineering teams.**
-
-Using n8n to orchestrate APIs, LLM-powered analysis, conditional routing, and human review, Inciflow converts incoming issues into structured recommendations that engineers can review and act upon.
-
-The goal is not to replace developers or autonomously modify code. It is to reduce the manual effort required to understand, prioritize, and prepare issues for resolution.
-
----
-
-# ✨ Features
-
-### 🔄 Automated Issue Intake
-Receive supported GitHub issue events and retrieve the relevant issue metadata through the GitHub REST API.
-
-### 🧹 Validation & Deduplication
-Normalize issue data, validate required fields, and prevent duplicate processing from creating redundant records.
-
-### 🏷️ AI-Powered Classification
-Analyze issue descriptions and recommend categories such as bugs, feature requests, performance, security, documentation, and configuration.
-
-### 🎯 Severity & Priority Recommendations
-Evaluate available context and explain why an issue may require attention. Keep severity distinct from priority.
-
-### 🔎 Context & Evidence Gathering
-Use available issue descriptions, comments, labels, and related-issue references to provide additional context for analysis.
-
-### 🧠 Agentic Resolution Planning
-Generate potential root-cause hypotheses, supporting evidence, investigation steps, recommended next actions, and requests for missing information.
-
-### 👤 Human-in-the-Loop Validation
-Allow authorized reviewers to approve, edit, reject, or request more information before consequential actions proceed.
-
-### 🔗 Controlled GitHub Actions
-Support approved issue updates, such as adding labels, posting triage summaries, or assigning issues, according to configured permissions.
-
-### 📊 Operational Tracking
-Record issue recommendations, review decisions, processing status, timestamps, and outcomes in Google Sheets.
-
-### 🛡️ Reliability & Error Handling
-Validate AI outputs, handle API failures, record errors, and route uncertain recommendations for human review.
-
----
-
-# 🚀 Why Inciflow?
-
-Traditional issue automation often follows a fixed sequence of rules.
-
-Inciflow adds AI-assisted interpretation and planning to that sequence.
-
-| Traditional Issue Handling | Inciflow |
+| Layer | Capability |
 |---|---|
-| Manual issue interpretation | AI-assisted classification |
-| Inconsistent prioritization | Structured priority recommendations |
-| Manual context gathering | Context and evidence retrieval |
-| Unstructured investigation notes | Actionable resolution plans |
-| Manual tracking | Structured workflow records |
-| Unreviewed AI actions are risky | Human approval before authorized actions |
+| Intake | GitHub REST backfill and incremental synchronization, normalized issue snapshots, deduplication and transactional checkpoints (existing implementation) |
+| Analysis | Bounded issue context and lexical related-issue retrieval, up to five retrieved comments, validated classification/severity/priority and hypotheses with evidence IDs |
+| Model | Offline rule baseline for demos; optional real Groq JSON recommendations through configured model and key |
+| Governance | Versioned plans, hash-bound approvals, authenticated reviewer, 24-hour expiry, rejection, revision with reapproval, stale-source checks |
+| Execution | Simulation by default; explicit opted-in live comment on the configured GitHub repository only, durable action claims, no automatic write retry |
+| Operations | PostgreSQL audit and job records, bounded analysis retries, real per-analysis latency, provider token usage, optional estimated cost, approval expiry and sync monitoring |
+| Interface | Interactive issue queue, search, repository/state/stage filters, evidence and review detail, action history, operational metrics |
+| Workflow | Importable n8n manual / scheduled sync and triage, and standalone demo triage |
 
-The central principle is simple:
+Scope: issue comments are the only implemented external write action. Automatic assignment, labels, code changes, a public signed GitHub webhook receiver, SSO/RBAC, enterprise alerting and Google Sheets export are not implemented. Polling is used instead of requiring a public webhook. This is a local portfolio implementation, not a production deployment.
 
-> **Turn incoming issues into evidence-backed, reviewable engineering actions—not just another list of tickets.**
+## Quick start (existing Windows installation)
 
----
+Use your existing project root and PostgreSQL database. Do NOT replace your real `.env` or recreate the database if already configured.
 
-# 🔄 End-to-End Workflow
+Requirements: Python 3.13, PostgreSQL, and Node/n8n for workflow import. The package preserves existing dependencies and migration history.
 
-```text
-                 ┌─────────────────────────┐
-                 │         GitHub          │
-                 │ Issues & Metadata       │
-                 └────────────┬────────────┘
-                              │
-                              ▼
-                 ┌─────────────────────────┐
-                 │      n8n Trigger         │
-                 │ Webhook / GitHub Event   │
-                 └────────────┬────────────┘
-                              │
-                              ▼
-                 ┌─────────────────────────┐
-                 │ Validate & Normalize    │
-                 │ Deduplicate Events      │
-                 └────────────┬────────────┘
-                              │
-                              ▼
-                 ┌─────────────────────────┐
-                 │     LLM Analysis        │
-                 │ Classification           │
-                 │ Severity & Priority      │
-                 └────────────┬────────────┘
-                              │
-                              ▼
-                 ┌─────────────────────────┐
-                 │ Evidence Gathering      │
-                 │ Comments & Related Data │
-                 └────────────┬────────────┘
-                              │
-                              ▼
-                 ┌─────────────────────────┐
-                 │ Resolution Planning     │
-                 │ Hypotheses & Next Steps │
-                 └────────────┬────────────┘
-                              │
-                              ▼
-                 ┌─────────────────────────┐
-                 │ Google Sheets           │
-                 │ Pending Review Record   │
-                 └────────────┬────────────┘
-                              │
-                              ▼
-                 ┌─────────────────────────┐
-                 │ HUMAN-IN-THE-LOOP       │
-                 │ Approve / Edit / Reject │
-                 └────────────┬────────────┘
-                              │
-                 ┌────────────┼────────────┐
-                 ▼            ▼            ▼
-              APPROVE        EDIT         REJECT
-                 │            │            │
-                 │            ▼            ▼
-                 │       Re-evaluate    Log Decision
-                 │            │
-                 └────────────┤
-                              ▼
-                 ┌─────────────────────────┐
-                 │ Approved GitHub Actions│
-                 │ Verify & Record Outcome│
-                 └────────────┬────────────┘
-                              │
-                              ▼
-                 ┌─────────────────────────┐
-                 │ Performance Evaluation  │
-                 └─────────────────────────┘
+In VS Code PowerShell:
+
+```powershell
+# Activate your existing virtual environment, or create it if absent.
+if (-not (Test-Path .venv)) { py -3.13 -m venv .venv }
+.\.venv\Scripts\Activate.ps1
+python -m pip install -e .
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
----
+Ensure `.env` contains the correct existing database settings. Add the following keys if missing. Generate unique secrets twice using `python -c "import secrets; print(secrets.token_hex(32))"`.
 
-# 🧠 How the AI Reasoning Works
-
-Inciflow separates issue understanding from resolution planning.
-
-### 1. Understand
-Interpret the issue title, description, labels, and available context.
-
-### 2. Classify
-Recommend an issue category and explain the classification.
-
-### 3. Assess
-Evaluate potential severity and priority using available impact signals.
-
-### 4. Gather Evidence
-Retrieve relevant issue context before proposing potential causes.
-
-### 5. Plan
-Generate hypotheses, investigation steps, and recommended next actions.
-
-### 6. Validate
-Present the recommendation to a human reviewer.
-
-### 7. Execute
-Perform only the GitHub actions permitted by the approval policy.
-
-### 8. Evaluate
-Record corrections, execution outcomes, and operational metrics.
-
-**Important:** Potential root causes remain hypotheses until verified. AI-generated confidence values are estimates and should not be treated as calibrated probabilities without evaluation.
-
----
-
-# 👤 Human-in-the-Loop (HITL)
-
-Human oversight is a core design principle of Inciflow.
-
-Before configured GitHub changes are executed, a reviewer can choose one of four outcomes.
-
-| Decision | Workflow Behavior |
-|---|---|
-| ✅ Approve | Continue with the authorized action |
-| ✏️ Edit | Apply the reviewed changes before proceeding |
-| ❌ Reject | Record the decision and stop the proposed action |
-| 🔎 Request Information | Seek clarification or reassess with additional context |
-
-This approach helps reduce the risk of incorrect classification, unsupported root-cause claims, and unintended issue updates.
-
-> **AI proposes. Humans decide. The workflow enforces the decision.**
-
----
-
-# 🏗 Architecture
-
-```text
-                        GitHub
-                           │
-                           ▼
-                    GitHub REST API
-                           │
-                           ▼
-                    n8n Orchestrator
-                           │
-              ┌────────────┼────────────┐
-              ▼            ▼            ▼
-         Validation    LLM Analysis   Deduplication
-              │            │
-              │            ▼
-              │      Evidence Gathering
-              │            │
-              │            ▼
-              │      Resolution Planning
-              │            │
-              └────────────┤
-                           ▼
-                    Structured Output
-                           │
-                ┌──────────┴──────────┐
-                ▼                     ▼
-          Google Sheets          Human Review
-                ▲                     │
-                │                     ▼
-                └──────────── Approved Actions
-                                      │
-                                      ▼
-                              GitHub Updates
-                                      │
-                                      ▼
-                              Outcome Tracking
+```dotenv
+INCIFLOW_SYNC_TRIGGER_SECRET=replace_with_first_generated_secret
+INCIFLOW_REVIEW_TOKEN=replace_with_second_generated_secret
+INCIFLOW_REVIEWER_ID=local-reviewer
+INCIFLOW_AI_MODE=demo
+INCIFLOW_ENABLE_GITHUB_WRITES=false
 ```
 
-### Architectural Principles
-
-- **Deterministic validation:** Use explicit rules for required fields, routing, and action checks.
-- **Structured AI output:** Validate model responses before downstream processing.
-- **Evidence-aware planning:** Separate retrieved facts from generated hypotheses.
-- **Least-privilege access:** Grant integrations only the permissions they require.
-- **Human authorization:** Gate consequential actions behind the configured approval process.
-- **Traceability:** Record recommendations, decisions, and execution outcomes.
-
----
-
-# ⚙️ Getting Started
-
-## Prerequisites
-
-- An n8n instance (cloud or self-hosted).
-- A GitHub repository with the required issue permissions.
-- An LLM provider and API credentials supported by the configured workflow.
-- Google Sheets credentials if spreadsheet tracking is enabled.
-- Python 3.x only if custom Python code or a Python service is included.
-
-## 1️⃣ Clone the Repository
-
-```bash
-git clone https://github.com/<your-username>/Inciflow.git
-cd Inciflow
+Start the app:
+```powershell
+python -m alembic upgrade head
+python -m uvicorn inciflow.main:app --host 127.0.0.1 --port 8000
 ```
 
-Replace `<your-username>` with your GitHub username and update the repository URL if necessary.
+- Review dashboard: <http://127.0.0.1:8000/dashboard>
+- API docs: <http://127.0.0.1:8000/docs>
+- Database readiness: <http://127.0.0.1:8000/api/v1/health/ready>
 
-## 2️⃣ Import the Workflow
+Enter the reviewer token in the dashboard. Click **Load demo issues** to create six clearly synthetic records; choose one, generate a triage plan, inspect evidence and the exact comment, approve then simulate. No GitHub write takes place. Refresh metrics and inspect execution history.
 
-1. Open your n8n instance.
-2. Import the workflow JSON file, if included in the repository.
-3. Review the trigger, API endpoints, node settings, data mappings, and error branches.
-4. Connect the required credentials through n8n's credential manager.
-5. Replace example identifiers and placeholders with your own configuration.
-6. Test the workflow with a non-production repository.
+The demo uses a deterministic keyword baseline rather than pretending to call an LLM. It needs no model or GitHub credentials.
 
-## 3️⃣ Configure Integrations
+## n8n workflow
 
-Configure the credentials for the integrations actually used:
-
-- GitHub
-- LLM provider
-- Google Sheets
-
-Use environment-specific configuration and secure credential storage. Do not hardcode secrets in workflow nodes or commit them to GitHub.
-
-## 4️⃣ Test the Workflow
-
-Verify that:
-
-- GitHub events trigger the intended workflow.
-- Issue data is retrieved and normalized correctly.
-- Duplicate events do not create duplicate records.
-- AI output follows the expected schema.
-- Evidence references are valid.
-- Google Sheets records are written correctly.
-- Human decisions follow the correct branch.
-- GitHub updates occur only after the required approval.
-- Failed actions are logged and handled safely.
-
-## 5️⃣ Activate the Workflow
-
-Activate the workflow only after credentials, permissions, test cases, and failure-handling paths have been reviewed.
-
-> The exact setup commands and configuration depend on the actual workflow files in this repository. No Node.js application or separate Python server is assumed by this README.
-
----
-
-# 📂 Suggested Project Structure
-
-```text
-Inciflow/
-├── README.md
-├── workflows/
-│   └── inciflow_issue_management.json
-├── src/
-│   └── validation.py
-├── tests/
-│   ├── test_validation.py
-│   └── test_workflow_cases.md
-├── docs/
-│   ├── architecture.md
-│   └── evaluation.md
-├── .env.example
-└── .gitignore
+If you already have n8n running, use it. Otherwise, in a second terminal:
+```powershell
+npm ci
+npx n8n
 ```
 
-*This is a suggested structure. Keep only files and directories that exist in the actual repository.*
+1. Open <http://localhost:5678> and import `workflows/02_triage_only.json` for the demo.
+2. Create an HTTP Header Auth credential with name `X-Inciflow-Sync-Secret` and the value of your own `INCIFLOW_SYNC_TRIGGER_SECRET`. Select it in the HTTP Request node.
+3. For **native Windows** n8n, change the URL from `http://api:8000` to `http://127.0.0.1:8000` (the Docker hostname is prefilled for Compose). Execute the manual workflow and refresh the dashboard.
+4. For a real repository, import `workflows/01_sync_and_triage.json`. Select that same header credential in **both** HTTP Request nodes, update both URLs if native, run manually, then activate the 15-minute schedule if desired. Each run processes at most one new/changed issue; manual dashboard triage is also available.
 
----
+n8n does not approve or execute write actions. Credentials are configured locally and not included in exported JSON.
 
-<div align="center">
+## Connect a real GitHub repository
 
-## ⚡ Inciflow
+In `.env` configure:
+```dotenv
+GITHUB_OWNER=your_owner
+GITHUB_REPOSITORY=your_issue_repository
+GITHUB_TOKEN=your_local_fine_grained_token
+```
 
-### *Less time triaging. More time solving.*
+Use a test repository you control and a least-privilege token restricted to it. For read-only use, give only required repository metadata/issue read access. Restart FastAPI after changing environment. Run the imported sync workflow, or use your existing backfill/sync commands:
 
-**AI-assisted issue management with human accountability.**
+```powershell
+python -m inciflow.cli.backfill_github --help
+python -m inciflow.cli.sync_github --help
+```
 
-⭐ If you find the project interesting, consider giving the repository a star!
+The dashboard records real ingested issues alongside synthetic demo rows; filter by repository.
 
-</div>
+## Enable real AI recommendations (optional but recommended for the final portfolio demonstration)
+
+Add to `.env`; select an available Groq-hosted model that supports Chat Completions JSON mode:
+```dotenv
+INCIFLOW_AI_MODE=groq
+GROQ_API_KEY=your_local_groq_key
+INCIFLOW_GROQ_MODEL=openai/gpt-oss-20b
+```
+The model ID is hosted by Groq: no OpenAI account, API key or SDK is required. The default model may be changed to another supported Groq text model. Restart the API. Generate a plan for an untriaged real or synthetic issue, or re-triage an issue analyzed in the other mode. The service sends bounded issue text, related issue excerpts and comments to the configured model provider; use only data you are authorized to send. It validates returned fields and evidence IDs. Provider failure is recorded and does not silently switch to the demo baseline.
+
+To calculate estimated model cost, optionally set `INCIFLOW_INPUT_USD_PER_MILLION` and `INCIFLOW_OUTPUT_USD_PER_MILLION` to the actual applicable rates. Without rates, cost is unavailable; token usage is recorded when returned. No fabricated savings or accuracy numbers.
+
+## Docker alternative (optional)
+
+Use this only if you prefer an isolated installation. Set the same `.env` keys, including database name/user/password. Compose provisions its own PostgreSQL volume; it does not use your existing PostgreSQL data.
+
+```powershell
+docker compose up -d --build
+docker compose logs -f api
+```
+
+Dashboard: <http://127.0.0.1:8000/dashboard>. n8n: <http://127.0.0.1:5678>. Import workflow JSON with URLs unchanged (`http://api:8000`) and set Header Auth credentials. Stop with `docker compose down` (do not use `-v` unless you intend to remove persisted data).
+
+## Real external action (explicit opt-in)
+
+Keep writes disabled for ordinary demos. If you choose to post a real comment, use a test issue in the exact configured repository and a narrowly scoped token with Issues write access. Set `INCIFLOW_ENABLE_GITHUB_WRITES=true`, restart API, sync the issue, generate a fresh plan, approve it, then explicitly click **Post approved comment to GitHub** and confirm its destination. The API independently checks repository identity, source freshness, expiry, plan hash and single-action claim. A simulation is terminal for that plan version; use another fresh issue/version to demonstrate live execution.
+
+Review notes and edits are persisted locally. Revision always creates a new plan and requires approval again. The reviewer identity is configured for a single trusted local operator, not multi-user enterprise IAM.
+
+## Maintenance
+
+See [operations runbook](docs/OPERATIONS.md). Never commit `.env`, tokens, n8n state, database volumes, runtime data or private issue contents.
+
+## Validation status
+
+Python/JavaScript syntax, workflow/config formatting and the isolated deterministic recommendation/hash logic were checked for the extension. Full PostgreSQL integration, n8n import/execution, live LLM calls, GitHub posting and Docker startup require local verification with the actual services. The original migrations and ingestion tests are retained. No measured production reliability or performance claims are made.
+
+## Code assurance extension
+
+The [code validation workspace](http://127.0.0.1:8000/code-validation) adds optional Groq code proposals, a bounded Python AST policy, independent declarative tests, persistent hash-bound reviewer approval, issue links and audit records. It intentionally supports a small pure-function subset rather than executing arbitrary generated Python. Use [the code governance guide](docs/CODE_GOVERNANCE.md) for the migration, example, limitations and repository CI quality gate.
+
+![Code assurance architecture](docs/images/code-governance.png)

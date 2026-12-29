@@ -1,7 +1,8 @@
-﻿"""FastAPI application entry point."""
+"""FastAPI application entry point."""
 
 import hmac
 from datetime import UTC, datetime
+from pathlib import Path
 import logging
 
 from inciflow.persistence.repositories.repositories import (
@@ -14,6 +15,11 @@ from inciflow.persistence.repositories.integration_syncs import (
 from fastapi import Depends, FastAPI, Header, HTTPException, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
+from inciflow.workflow.api import router as workflow_router
+from inciflow.code_validation.api import router as code_validation_router
+from inciflow.workflow.config import worker
 
 from inciflow.ingestion.schemas import IngestionResponse, SnapshotIngest
 from inciflow.ingestion.service import ingest_repository_snapshot
@@ -57,8 +63,11 @@ def health_live() -> dict[str, str]:
 def ingest_snapshot(
     payload: SnapshotIngest,
     session: Session = Depends(get_db_session),  # noqa: B008
+    x_inciflow_sync_secret: str | None = Header(default=None),
 ) -> IngestionResponse:
     """Validate and atomically ingest a repository issue snapshot."""
+    if settings.inciflow_sync_trigger_secret or settings.app_env != "development":
+        worker(x_inciflow_sync_secret)
     try:
         result = ingest_repository_snapshot(
             session,
@@ -196,3 +205,25 @@ def trigger_github_sync(
     finally:
         if session is not None:
             session.close()
+
+# Decision workflow extension. The original ingestion and synchronization routes remain intact.
+app.include_router(workflow_router)
+app.include_router(code_validation_router)
+WEB_ROOT = Path(__file__).resolve().parent / "web"
+app.mount("/assets", StaticFiles(directory=WEB_ROOT), name="dashboard-assets")
+
+@app.get("/dashboard", include_in_schema=False)
+def dashboard_page():
+    return FileResponse(WEB_ROOT / "index.html", headers={
+        "Cache-Control": "no-store",
+        "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'",
+        "X-Content-Type-Options": "nosniff",
+    })
+
+@app.get("/code-validation", include_in_schema=False)
+def code_validation_page():
+    return FileResponse(WEB_ROOT / "code-validation.html", headers={
+        "Cache-Control": "no-store",
+        "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'",
+        "X-Content-Type-Options": "nosniff",
+    })

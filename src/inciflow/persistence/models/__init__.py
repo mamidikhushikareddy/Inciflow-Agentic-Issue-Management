@@ -1,6 +1,7 @@
-﻿"""Import all ORM models for metadata registration and Alembic discovery."""
+"""Import all ORM models for metadata registration and Alembic discovery."""
 
 from inciflow.persistence.models.actions import Action
+from inciflow.persistence.models.code_validation import CodeValidationRun
 from inciflow.persistence.models.approvals import Approval
 from inciflow.persistence.models.audit import AuditEvent
 from inciflow.persistence.models.evidence import EvidenceItem
@@ -14,6 +15,7 @@ from inciflow.persistence.models.triage import TriageResult
 
 __all__ = [
     "Action",
+    "CodeValidationRun",
     "Approval",
     "AuditEvent",
     "EvidenceItem",

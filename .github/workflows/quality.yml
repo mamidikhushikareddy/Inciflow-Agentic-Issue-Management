@@ -1,0 +1,40 @@
+name: Inciflow quality gate
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      APP_ENV: development
+      DATABASE_HOST: 127.0.0.1
+      DATABASE_PORT: "5432"
+      DATABASE_NAME: inciflow_ci
+      DATABASE_USER: inciflow_ci
+      DATABASE_PASSWORD: dummy-not-a-secret
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install development dependencies
+        run: python -m pip install -e ".[dev]"
+      - name: Check source syntax
+        run: python -m compileall -q src migrations
+      - name: Run automated unit tests
+        run: python -m pytest tests/unit -q --junitxml=unit-results.xml
+      - name: Preserve test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-results
+          path: unit-results.xml
+          if-no-files-found: ignore

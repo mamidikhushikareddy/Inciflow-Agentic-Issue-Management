@@ -35,3 +35,6 @@ addopts = "-ra"
 [tool.ruff]
 line-length = 100
 target-version = "py313"
+
+[tool.setuptools.package-data]
+inciflow = ["web/*.html", "web/*.css", "web/*.js"]

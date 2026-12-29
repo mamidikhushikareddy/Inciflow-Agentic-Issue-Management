@@ -564,3 +564,35 @@ class GitHubClient:
             repository=repository_data,
             issues=issues,
         )
+
+    def fetch_issue(self, owner: str, repository: str, number: int) -> IssueIngest:
+        if number < 1:
+            raise ValueError("Invalid issue number")
+        item = self._get_json(f"{self._repository_path(owner, repository)}/issues/{number}")
+        if not isinstance(item, dict) or self._is_pull_request(item):
+            raise GitHubAPIError("Target is not a GitHub issue.")
+        return self._normalize_issue(item)
+
+    def fetch_issue_comments(self, owner: str, repository: str, number: int) -> list[dict]:
+        path = f"{self._repository_path(owner, repository)}/issues/{number}/comments"
+        rows = self._get_json(path, params={"per_page": 20, "page": 1})
+        if not isinstance(rows, list):
+            raise GitHubAPIError("Invalid comment response.")
+        return [item for item in rows if isinstance(item, dict) and isinstance(item.get("id"), int)]
+
+    def post_issue_comment(self, owner: str, repository: str, number: int, body: str) -> dict:
+        """One attempt only. The caller records uncertain outcomes and never auto-retries."""
+        if not self._token or number < 1:
+            raise ValueError("GitHub write credentials and issue number required")
+        path = f"{self._repository_path(owner, repository)}/issues/{number}/comments"
+        response = self._client.post(path, json={"body": body}, headers={
+            "Accept": "application/vnd.github+json",
+            "Authorization": f"Bearer {self._token}",
+            "X-GitHub-Api-Version": "2022-11-28",
+        })
+        if response.status_code != 201:
+            raise GitHubAPIError(f"Comment request returned HTTP {response.status_code}")
+        data = response.json()
+        if not isinstance(data, dict) or not isinstance(data.get("id"), int):
+            raise GitHubAPIError("Comment response could not be verified")
+        return data

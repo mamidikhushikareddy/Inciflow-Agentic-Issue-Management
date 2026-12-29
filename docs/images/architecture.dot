@@ -1,0 +1,42 @@
+digraph Inciflow {
+  graph [rankdir=TB, bgcolor="#F4F6FA", pad="0.32", nodesep=0.35, ranksep=0.50, fontname="Arial", fontsize=27, labelloc=t, labeljust=l,
+    label="INCIFLOW  /  HUMAN-SUPERVISED ISSUE OPERATIONS\nFrom GitHub issue intake to evidence-grounded, reviewable resolution"];
+  node [shape=box, style="rounded,filled", fontname="Arial", fontsize=15, color="#BBC8D3", penwidth=1.3, fontcolor="#26384B", margin="0.19,0.15"];
+  edge [fontname="Arial", fontsize=11, color="#657E92", arrowsize=.8, penwidth=1.5];
+  subgraph cluster_intake { label="01   INTAKE & ORCHESTRATION"; color="#B2C8D3"; style="rounded,filled"; fillcolor="#E8F0F4"; fontcolor="#2D5167"; fontsize=14;
+    github [fillcolor="#D1E1EB", label="GitHub Issues\nIssue metadata · comments"];
+    n8n [fillcolor="#FFF1DD", label="n8n schedule / manual trigger\nAuthenticated HTTP requests"];
+    ingest [fillcolor="#FFFFFF", label="Existing FastAPI ingestion\nNormalize · upsert · checkpoint"];
+    {rank=same; github; n8n; ingest;}
+    n8n -> ingest [label="trigger sync"];
+    github -> ingest [label="REST read"];
+  }
+  subgraph cluster_reason { label="02   EVIDENCE & DECISION"; color="#B9B6D6"; style="rounded,filled"; fillcolor="#EEEDF6"; fontcolor="#594B81"; fontsize=14;
+    retrieve [fillcolor="#E0DDED", label="Evidence retrieval\nIssue text · related issues · comments"];
+    model [fillcolor="#D5CFE5", label="Bounded recommendation service\nStructured output · evidence IDs\nOptional LLM / offline baseline"];
+    plan [fillcolor="white", label="Immutable resolution plan\nVersion · SHA-256 · exact comment"];
+    {rank=same; retrieve; model; plan;}
+    retrieve -> model [label="bounded context"]; model -> plan [label="validated JSON"];
+  }
+  subgraph cluster_review { label="03   HUMAN CONTROL & EXECUTION"; color="#A8C9C0"; style="rounded,filled"; fillcolor="#E6F1EE"; fontcolor="#2C6858"; fontsize=14;
+    ui [fillcolor="#D0E5DE", label="Inciflow review dashboard\nSearch · evidence · metrics"];
+    gate [shape=diamond, style="filled", fillcolor="#F6E4C7", label="Review\napprove?"];
+    guard [fillcolor="#D0E5DE", label="Execution guard\nVerify hash · freshness · expiry\nAllowlist · unique action claim"];
+    output [fillcolor="#FFFFFF", label="Simulation OR GitHub comment\nNo automatic external writes"];
+    revision [fillcolor="#FFFFFF", label="Reject or revise\nNew version requires new approval"];
+    {rank=same; ui; gate; guard; output;}
+    ui -> gate; gate -> guard [label="approve"]; guard -> output [label="explicit execution"];
+    gate -> revision [label="reject / edit"];
+  }
+  subgraph cluster_data { label="04   PERSISTENCE & OPERATIONS"; color="#C0C8D1"; style="rounded,filled"; fillcolor="#E9EEF3"; fontcolor="#465D72"; fontsize=14;
+    db [shape=cylinder, fillcolor="#D5DFE7", label="PostgreSQL / Alembic\nIssues · evidence · triage · plans\nApprovals · jobs · actions · audit"];
+    ops [fillcolor="white", label="Operational insights\nSync status · processing latency\nToken usage · expired approvals"];
+    {rank=same;db;ops;}
+    db -> ops [label="aggregate"];
+  }
+  ingest -> retrieve [label="persisted context"]; n8n -> retrieve [label="triage next", style=dashed];
+  plan -> ui [label="pending review"]; revision -> plan [style=dashed, label="re-submit", constraint=false];
+  ingest -> db [style=dashed, label="upserts"]; plan -> db [style=dashed, label="versioned records"];
+  guard -> db [style=dashed, label="audit + claim"]; output -> github [style=dashed, color="#33785C", label="only if live enabled", constraint=false];
+  ops -> ui [style=dashed, label="monitor", constraint=false];
+}

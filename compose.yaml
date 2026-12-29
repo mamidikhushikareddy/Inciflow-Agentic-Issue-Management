@@ -1,0 +1,47 @@
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: ${DATABASE_NAME:-inciflow}
+      POSTGRES_USER: ${DATABASE_USER:-inciflow_app}
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:?Set DATABASE_PASSWORD in .env}
+    volumes:
+      - inciflow_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DATABASE_USER:-inciflow_app} -d ${DATABASE_NAME:-inciflow}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+  api:
+    build: .
+    env_file: .env
+    environment:
+      DATABASE_HOST: db
+      DATABASE_PORT: "5432"
+      APP_ENV: docker
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["sh", "-c", "alembic upgrade head && uvicorn inciflow.main:app --host 0.0.0.0 --port 8000"]
+    ports:
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health/ready',timeout=5)"]
+      interval: 15s
+      timeout: 7s
+      retries: 5
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:2.43.6
+    environment:
+      GENERIC_TIMEZONE: Asia/Kolkata
+      TZ: Asia/Kolkata
+    volumes:
+      - inciflow_n8n:/home/node/.n8n
+    ports:
+      - "127.0.0.1:5678:5678"
+    depends_on:
+      api:
+        condition: service_healthy
+volumes:
+  inciflow_db:
+  inciflow_n8n:

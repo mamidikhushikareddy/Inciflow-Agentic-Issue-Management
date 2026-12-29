@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Inciflow | Issue operations</title><link rel="stylesheet" href="/assets/style.css">
+<script src="/assets/app.js" defer></script>
+</head>
+<body>
+<header class="mast"><div class="brand"><span class="mark">i</span><div><strong>Inciflow</strong><small>Engineering operations</small></div></div><div id="sessionInfo" class="session"></div></header>
+<main>
+<section id="gate" class="gate panel">
+<h1>Issue review workspace</h1><p>Enter the reviewer token from your local configuration to access triage, approvals and operational data.</p>
+<form id="login"><label for="token">Reviewer token</label><input id="token" type="password" autocomplete="current-password" required><button class="primary">Open workspace</button></form><p id="loginError" role="alert"></p>
+</section>
+<div id="app" hidden>
+<div class="hero"><div><h1>Issue operations</h1><p>Review evidence. Approve a plan. Control what reaches GitHub.</p></div><div class="actions"><a class="workspace-link" href="/code-validation">Code validation</a><button id="seed" hidden>Load demo issues</button><button id="refresh" class="primary">Refresh</button><button id="logout">Sign out</button></div></div>
+<div id="notice" role="status" class="notice" hidden></div>
+<section class="metrics" id="metrics" aria-label="All repositories metrics"></section>
+<section class="summary-grid">
+<div class="panel"><h2>Resolution pipeline</h2><p class="muted">Latest plan per issue · all repositories</p><div id="pipeline"></div></div>
+<div class="panel"><h2>AI &amp; execution health</h2><div id="healthMetrics"></div><p class="muted small">Latency reflects recommendation generation. Estimated cost only uses configured token rates.</p></div>
+</section>
+<div class="work-grid">
+<section class="panel queue"><div class="section-heading"><div><h2>Issue queue</h2><p id="total" class="muted"></p></div></div>
+<div class="filters"><input id="search" placeholder="Search issue title" aria-label="Search issue title"><select id="repo" aria-label="Repository"><option value="">All repositories</option></select><select id="state" aria-label="GitHub state"><option value="all">All states</option><option value="open">Open</option><option value="closed">Closed</option></select><select id="stage" aria-label="Plan stage"><option value="all">All stages</option><option value="untriaged">Untriaged</option><option value="pending_review">Pending review</option><option value="approved">Approved</option><option value="completed">Completed</option><option value="rejected">Rejected</option><option value="failed">Failed</option><option value="stale">Stale</option><option value="executing">Executing</option></select></div>
+<div class="table-scroll"><table><thead><tr><th>Issue</th><th>Stage</th><th>Priority</th></tr></thead><tbody id="issues"></tbody></table></div>
+<div class="paging"><button id="prev">Previous</button><span id="page"></span><button id="next">Next</button></div>
+</section>
+<aside class="panel detail" id="detail" aria-live="polite"><h2>Issue detail</h2><p class="muted">Select an issue to inspect its source, plan, evidence and review actions.</p></aside>
+</div>
+<section class="summary-grid bottom">
+<div class="panel"><h2>Recent audit events</h2><div id="events"></div></div>
+<div class="panel"><h2>Integration sync status</h2><div id="syncs"></div></div>
+</section>
+</div>
+</main>
+<footer>Inciflow · Human-supervised issue management</footer>
+</body></html>
